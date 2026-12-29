@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>シャニマス楽曲 カラオケガシャ</title>
+  <title>シャニマスカラオケガシャ</title>
   <style>
     :root {
       --sky-bg: #eef7ff;
@@ -280,7 +280,7 @@
 <body class="mode-joysound">
   <div class="app">
     <header>
-      <h1>シャニマス楽曲 カラオケガシャ</h1>
+      <h1>シャニマスカラオケガシャ</h1>
       <div class="header-actions">
         <button id="syncQuickBtn" class="soft" type="button">同期</button>
         <button id="openManageBtn" type="button">楽曲を管理</button>
@@ -322,6 +322,19 @@
       <div class="spin-actions">
         <button id="spinBtn" class="primary spin-btn" type="button">ランダム抽選</button>
       </div>
+    </section>
+
+    <section class="panel" id="historyPanel">
+      <div class="controls-row" style="margin-bottom:8px;">
+        <strong style="font-size:0.95rem;">抽選履歴（<span id="historyCount">0</span>件）</strong>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label class="chip-toggle" style="padding:5px 10px;font-size:0.82rem;">
+            <input id="allowDupChk" type="checkbox" checked /> 重複あり
+          </label>
+          <button id="clearHistoryBtn" type="button" style="padding:5px 10px;font-size:0.82rem;">履歴をリセット</button>
+        </div>
+      </div>
+      <div id="historyList" class="song-list" style="max-height:220px;"></div>
     </section>
   </div>
 
@@ -381,12 +394,13 @@
   <div id="toast" class="toast"></div>
 
   <script>
-     DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycby-iUreZmVj0rlrHu9GoFdtWHJ3ezVLxsF_ZoCw9LknxitxYbDuoYXZ_hEO-_5p7cp9rA/exec';
-     STORAGE_KEY_SONGS = 'sc_karaoke_songs_v3';
-     STORAGE_KEY_GAS = 'sc_karaoke_gas_url_v1';
+    const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycby-iUreZmVj0rlrHu9GoFdtWHJ3ezVLxsF_ZoCw9LknxitxYbDuoYXZ_hEO-_5p7cp9rA/exec';
+    const STORAGE_KEY_SONGS = 'sc_karaoke_songs_v3';
+    const STORAGE_KEY_GAS = 'sc_karaoke_gas_url_v1';
+    const STORAGE_KEY_HISTORY = 'sc_karaoke_history_v1';
+    const STORAGE_KEY_ALLOW_DUP = 'sc_karaoke_allow_dup_v1';
 
-   const UNIT_COLORS = {
-      // 全体曲・初期8ユニット
+    const UNIT_COLORS = {
       "全体曲": { bg: '#8dbbff', fg: '#102a43' },
       "イルミネーションスターズ": { bg: '#fff68d', fg: '#3d3400' },
       "アンティーカ": { bg: '#853998', fg: '#ffffff' },
@@ -397,7 +411,6 @@
       "シーズ": { bg: '#008e74', fg: '#ffffff' },
       "コメティック": { bg: '#333333', fg: '#ffffff' },
 
-      // PJ:REFRAC7IONS など
       "I'm a Cutie Finder": { bg: '#FFD4F5', fg: '#4a153d' },
       "Fumage": { bg: '#2A5D79', fg: '#ffffff' },
       "Sonic Heart (and Signal)": { bg: '#FFF700', fg: '#2b2400' },
@@ -406,10 +419,9 @@
       "彼岸流": { bg: '#E7001D', fg: '#ffffff' },
       "No1 feel alone": { bg: '#AFCBEB', fg: '#102a43' },
 
-      // その他（他ユニットと被らない色）
-      "ユニット混合": { bg: '#d8c8f8', fg: '#3b1d7a' }, // ラベンダー
-      "その他": { bg: '#e2e8f0', fg: '#334155' },       // スレートグレー
-      "ソロ曲": { bg: '#c8f2e6', fg: '#0f4c3a' }        // ミントグリーン
+      "ユニット混合": { bg: '#d8c8f8', fg: '#3b1d7a' },
+      "その他": { bg: '#e2e8f0', fg: '#334155' },
+      "ソロ曲": { bg: '#c8f2e6', fg: '#0f4c3a' }
     };
 
     const UNIT_ORDER = [
@@ -501,9 +513,9 @@
       ['Karma', 'Fumage', '', '未登録', '未登録'],
       ['Naraku', 'Fumage', '', '未登録', '未登録'],
       ['Monad', 'Fumage', '', '未登録', '未登録'],
-      ['ボーダーレス・ノンストレス', 'Sonic Heart (and signal)', '', '未登録', '未登録'],
-      ['Oh Yeah!', 'Sonic Heart (and signal)', '', '未登録', '未登録'],
-      ['完全上昇DAYS', 'Sonic Heart (and signal)', '', '未登録', '未登録'],
+      ['ボーダーレス・ノンストレス', 'Sonic Heart (and Signal)', '', '未登録', '未登録'],
+      ['Oh Yeah!', 'Sonic Heart (and Signal)', '', '未登録', '未登録'],
+      ['完全上昇DAYS', 'Sonic Heart (and Signal)', '', '未登録', '未登録'],
       ['SUPER DUPER DREAMER', 'Σ Desire', '', '未登録', '未登録'],
       ['BEAST MODE', 'Σ Desire', '', '未登録', '未登録'],
       ['Broken Halo', 'Σ Desire', '', '未登録', '未登録'],
@@ -558,6 +570,66 @@
     let revealed = false;
     let spinning = false;
 
+    let history = loadHistory();
+    let allowDup = localStorage.getItem(STORAGE_KEY_ALLOW_DUP) !== '0';
+
+    function getSongKey(s) {
+      return `${s.title}__${s.unit}__${s.artist || ''}`;
+    }
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_HISTORY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    function saveHistory() {
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(history));
+    }
+    function addHistory(song) {
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      history.unshift({ ...song, mode, time, key: getSongKey(song) });
+      saveHistory();
+      renderHistory();
+    }
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const count = document.getElementById('historyCount');
+      if (!list || !count) return;
+      count.textContent = history.length;
+      if (!history.length) {
+        list.innerHTML = '<div style="color:var(--text-sub);font-size:0.86rem;padding:8px 0;">まだ履歴がありません</div>';
+        return;
+      }
+      list.innerHTML = history.map((h, i) => {
+        const code = h.mode === 'dam' ? (h.dam || '未登録') : (h.joysound || '未登録');
+        const label = h.mode === 'dam' ? 'DAM' : 'JOY';
+        return `
+          <div class="song-item">
+            <div>
+              <div style="font-weight:700;">${history.length - i}. ${escapeHtml(h.title)}</div>
+              <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(h.unit)}${h.artist ? ' / ' + escapeHtml(h.artist) : ''}（${escapeHtml(h.time)}）</div>
+            </div>
+            <div style="font-size:0.82rem;font-weight:700;color:var(--accent);white-space:nowrap;">${label}: ${escapeHtml(code)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+    function getDrawCandidates() {
+      const base = getFilteredSongs();
+      if (allowDup) return base;
+      const used = new Set(history.map(h => h.key || getSongKey(h)));
+      return base.filter(s => !used.has(getSongKey(s)));
+    }
+
     function loadSongs() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_SONGS);
@@ -605,7 +677,10 @@
       const hideTitle = document.getElementById('hideTitleChk').checked && !revealed;
       const hideUnit = document.getElementById('hideUnitChk').checked && !revealed;
       const filtered = getFilteredSongs();
-      document.getElementById('countInfo').textContent = `対象: ${filtered.length}曲`;
+      const candidates = getDrawCandidates();
+      document.getElementById('countInfo').textContent = allowDup
+        ? `対象: ${filtered.length}曲`
+        : `対象: ${filtered.length}曲（残り${candidates.length}曲）`;
 
       if (!currentSong) {
         document.getElementById('unitBadge').textContent = 'READY';
@@ -634,16 +709,16 @@
       const allUnits = [...UNIT_ORDER, ...extraUnits];
 
       unitFilter.innerHTML = '<option value="ALL">すべてのユニット・カテゴリ</option>' +
-        allUnits.map(u => `<option value="${u}">${u}</option>`).join('');
+        allUnits.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
       if ([...unitFilter.options].some(o => o.value === prev)) unitFilter.value = prev;
 
-      editSelect.innerHTML = allUnits.map(u => `<option value="${u}">${u}</option>`).join('');
+      editSelect.innerHTML = allUnits.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
     }
     function spin() {
       if (spinning) return;
-      const pool = getFilteredSongs();
+      const pool = getDrawCandidates();
       if (!pool.length) {
-        showToast('条件に合う曲がありません');
+        showToast(allowDup ? '条件に合う曲がありません' : '全曲出し切りました！履歴をリセットしてください');
         return;
       }
       spinning = true;
@@ -656,6 +731,7 @@
         if (ticks >= 12) {
           clearInterval(timer);
           spinning = false;
+          addHistory(currentSong);
           renderResult();
         }
       }, 65);
@@ -700,8 +776,8 @@
       list.innerHTML = items.map(({ s, idx }) => `
         <div class="song-item">
           <div>
-            <strong>${s.title}</strong>
-            <div style="font-size:0.78rem;color:var(--text-sub);">${s.unit}${s.artist ? ' / ' + s.artist : ''} | JOY: ${s.joysound} / DAM: ${s.dam}</div>
+            <strong>${escapeHtml(s.title)}</strong>
+            <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(s.unit)}${s.artist ? ' / ' + escapeHtml(s.artist) : ''} | JOY: ${escapeHtml(s.joysound)} / DAM: ${escapeHtml(s.dam)}</div>
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" onclick="startEdit(${idx})" style="padding:6px 10px;font-size:0.8rem;">編集</button>
@@ -839,6 +915,23 @@
       renderResult();
       showToast('初期データに戻しました');
     };
+
+    const allowDupChk = document.getElementById('allowDupChk');
+    allowDupChk.checked = allowDup;
+    allowDupChk.onchange = () => {
+      allowDup = allowDupChk.checked;
+      localStorage.setItem(STORAGE_KEY_ALLOW_DUP, allowDup ? '1' : '0');
+      renderResult();
+      showToast(allowDup ? '重複ありに切り替えました' : '重複なしに切り替えました');
+    };
+    document.getElementById('clearHistoryBtn').onclick = () => {
+      history = [];
+      saveHistory();
+      renderHistory();
+      renderResult();
+      showToast('履歴をリセットしました');
+    };
+    renderHistory();
 
     rebuildUnitSelects();
     renderResult();

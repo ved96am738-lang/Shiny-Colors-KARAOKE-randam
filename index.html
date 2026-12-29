@@ -788,6 +788,7 @@ const category = currentSong.category || currentSong.Category || '';
         if (!Array.isArray(data)) throw new Error('Invalid JSON');
         songs = data.map(row => ({
           title: String(row.title || '').trim(),
+          category: String(row.category || row.Category || '').trim(),
           unit: String(row.unit || '').trim(),
           artist: String(row.artist || '').trim(),
           joysound: String(row.joysound || '未登録').trim() || '未登録',
@@ -795,7 +796,7 @@ const category = currentSong.category || currentSong.Category || '';
         })).filter(s => s.title);
         saveSongs();
         rebuildUnitSelects();
-        ;
+        
         renderResult();
         document.getElementById('syncStatus').textContent = `同期済 (${songs.length}曲)`;
         if (!silent) showToast(`GASから${songs.length}曲を同期しました`);

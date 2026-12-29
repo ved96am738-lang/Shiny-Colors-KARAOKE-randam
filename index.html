@@ -795,7 +795,7 @@ const category = currentSong.category || currentSong.Category || '';
         })).filter(s => s.title);
         saveSongs();
         rebuildUnitSelects();
-        renderSongList();
+        ;
         renderResult();
         document.getElementById('syncStatus').textContent = `同期済 (${songs.length}曲)`;
         if (!silent) showToast(`GASから${songs.length}曲を同期しました`);
@@ -804,26 +804,30 @@ const category = currentSong.category || currentSong.Category || '';
         if (!silent) showToast('同期に失敗しました');
       }
     }
-    function renderSongList() {
+function renderSongList() {
       const q = document.getElementById('manageSearch').value.trim().toLowerCase();
       const list = document.getElementById('songList');
       const items = songs
         .map((s, idx) => ({ s, idx }))
-        .filter(({ s }) => !q || [s.title, s.unit, s.artist].some(v => String(v || '').toLowerCase().includes(q)));
+        .filter(({ s }) => !q || [s.title, s.category, s.Category, s.unit, s.artist].some(v => String(v || '').toLowerCase().includes(q)));
 
-      list.innerHTML = items.map(({ s, idx }) => `
-        <div class="song-item">
-          <div>
-            <strong>${escapeHtml(s.title)}</strong>
-            <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(s.unit)}${s.artist ? ' / ' + escapeHtml(s.artist) : ''} | JOY: ${escapeHtml(s.joysound)} / DAM: ${escapeHtml(s.dam)}</div>
+      list.innerHTML = items.map(({ s, idx }) => {
+        const category = s.category || s.Category || '';
+        const unitLabel = formatCategoryUnit(category, s.unit || '未分類');
+        return `
+          <div class="song-item">
+            <div>
+              <strong>${escapeHtml(s.title)}</strong>
+              <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(unitLabel)}${s.artist ? ' / ' + escapeHtml(s.artist) : ''} | JOY: ${escapeHtml(s.joysound)} / DAM: ${escapeHtml(s.dam)}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" onclick="startEdit(${idx})" style="padding:6px 10px;font-size:0.8rem;">編集</button>
+              <button type="button" onclick="deleteSong(${idx})" style="padding:6px 10px;font-size:0.8rem;">削除</button>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" onclick="startEdit(${idx})" style="padding:6px 10px;font-size:0.8rem;">編集</button>
-            <button type="button" onclick="deleteSong(${idx})" style="padding:6px 10px;font-size:0.8rem;">削除</button>
-          </div>
-        </div>
-      `).join('');
-    }
+        `;
+      }).join('');
+    }    
     window.startEdit = function(idx) {
       const s = songs[idx];
       document.getElementById('editIndex').value = idx;

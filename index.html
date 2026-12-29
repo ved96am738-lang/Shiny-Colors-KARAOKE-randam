@@ -812,14 +812,17 @@ function renderSongList() {
         .map((s, idx) => ({ s, idx }))
         .filter(({ s }) => !q || [s.title, s.category, s.Category, s.unit, s.artist].some(v => String(v || '').toLowerCase().includes(q)));
 
-      list.innerHTML = items.map(({ s, idx }) => {
+list.innerHTML = items.map(({ s, idx }) => {
         const category = s.category || s.Category || '';
         const unitLabel = formatCategoryUnit(category, s.unit || '未分類');
+        const artistText = (s.artist && s.artist !== s.unit && s.artist !== 'シャイニーカラーズ')
+          ? ` / ${escapeHtml(s.artist)}`
+          : '';
         return `
           <div class="song-item">
             <div>
               <strong>${escapeHtml(s.title)}</strong>
-              <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(unitLabel)}${s.artist ? ' / ' + escapeHtml(s.artist) : ''} | JOY: ${escapeHtml(s.joysound)} / DAM: ${escapeHtml(s.dam)}</div>
+              <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(unitLabel)}${artistText} | JOY: ${escapeHtml(s.joysound)} / DAM: ${escapeHtml(s.dam)}</div>
             </div>
             <div style="display:flex;gap:6px;">
               <button type="button" onclick="startEdit(${idx})" style="padding:6px 10px;font-size:0.8rem;">編集</button>

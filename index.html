@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>シャニマス カラオケ番号ランダム抽選</title>
+  <title>シャニマス楽曲 カラオケガシャ</title>
   <style>
     :root {
       --sky-bg: #eef7ff;
@@ -280,7 +280,7 @@
 <body class="mode-joysound">
   <div class="app">
     <header>
-      <h1>シャニマス カラオケ抽選</h1>
+      <h1>シャニマス楽曲 カラオケガシャ</h1>
       <div class="header-actions">
         <button id="syncQuickBtn" class="soft" type="button">同期</button>
         <button id="openManageBtn" type="button">楽曲を管理</button>
@@ -381,11 +381,23 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycby-iUreZmVj0rlrHu9GoFdtWHJ3ezVLxsF_ZoCw9LknxitxYbDuoYXZ_hEO-_5p7cp9rA/exec';
-    const STORAGE_KEY_SONGS = 'sc_karaoke_songs_v3';
-    const STORAGE_KEY_GAS = 'sc_karaoke_gas_url_v1';
+     DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycby-iUreZmVj0rlrHu9GoFdtWHJ3ezVLxsF_ZoCw9LknxitxYbDuoYXZ_hEO-_5p7cp9rA/exec';
+     STORAGE_KEY_SONGS = 'sc_karaoke_songs_v3';
+     STORAGE_KEY_GAS = 'sc_karaoke_gas_url_v1';
 
-    const UNIT_COLORS = {
+   const UNIT_COLORS = {
+      // 全体曲・初期8ユニット
+      "全体曲": { bg: '#8dbbff', fg: '#102a43' },
+      "イルミネーションスターズ": { bg: '#fff68d', fg: '#3d3400' },
+      "アンティーカ": { bg: '#853998', fg: '#ffffff' },
+      "放課後クライマックスガールズ": { bg: '#fa8333', fg: '#2b1600' },
+      "アルストロメリア": { bg: '#ff699e', fg: '#4a0d23' },
+      "ストレイライト": { bg: '#af011c', fg: '#ffffff' },
+      "ノクチル": { bg: '#384d98', fg: '#ffffff' },
+      "シーズ": { bg: '#008e74', fg: '#ffffff' },
+      "コメティック": { bg: '#333333', fg: '#ffffff' },
+
+      // PJ:REFRAC7IONS など
       "I'm a Cutie Finder": { bg: '#FFD4F5', fg: '#4a153d' },
       "Fumage": { bg: '#2A5D79', fg: '#ffffff' },
       "Sonic Heart (and Signal)": { bg: '#FFF700', fg: '#2b2400' },
@@ -393,10 +405,11 @@
       "ザ・ふたりトラベラー": { bg: '#FBC600', fg: '#2b2100' },
       "彼岸流": { bg: '#E7001D', fg: '#ffffff' },
       "No1 feel alone": { bg: '#AFCBEB', fg: '#102a43' },
-      "全体曲": { bg: '#e0f2fe', fg: '#0369a1' },
-      "ユニット混合": { bg: '#ede9fe', fg: '#5b21b6' },
-      "その他": { bg: '#f1f5f9', fg: '#334155' },
-      "ソロ曲": { bg: '#fce7f3', fg: '#9d174d' }
+
+      // その他（他ユニットと被らない色）
+      "ユニット混合": { bg: '#d8c8f8', fg: '#3b1d7a' }, // ラベンダー
+      "その他": { bg: '#e2e8f0', fg: '#334155' },       // スレートグレー
+      "ソロ曲": { bg: '#c8f2e6', fg: '#0f4c3a' }        // ミントグリーン
     };
 
     const UNIT_ORDER = [

@@ -729,7 +729,7 @@ return `
 const category = currentSong.category || currentSong.Category || '';
     const unitText = hideUnit
       ? '？？？'
-      : formatCategoryUnit(category, currentSong.unit || '未分類');
+  : (currentSong.unit || category || '未分類');
     document.getElementById('unitBadge').textContent = unitText;      applyUnitBadge(hideUnit ? 'その他' : currentSong.unit);
 
       document.getElementById('songTitle').textContent = hideTitle ? '？？？？？？' : currentSong.title;

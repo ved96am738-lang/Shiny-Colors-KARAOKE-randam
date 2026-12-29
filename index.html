@@ -612,6 +612,15 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
     }
+    
+    function formatCategoryUnit(category, unit) {
+      const c = String(category || '').trim();
+      const u = String(unit || '').trim();
+      if (!c || c === u) return u || c || '未分類';
+      if (!u) return c;
+      return `${c}／${u}`;
+    }
+  
    function renderHistory() {
       const list = document.getElementById('historyList');
       const count = document.getElementById('historyCount');
@@ -620,6 +629,7 @@
       if (!history.length) {
         list.innerHTML = '<div style="color:var(--text-sub);font-size:0.86rem;padding:8px 0;">まだ履歴がありません</div>';
         return;
+      }
       
 
 const hideTitle = document.getElementById('hideTitleChk').checked && !revealed;

@@ -620,7 +620,7 @@
       if (!history.length) {
         list.innerHTML = '<div style="color:var(--text-sub);font-size:0.86rem;padding:8px 0;">まだ履歴がありません</div>';
         return;
-      }
+      
 
 const hideTitle = document.getElementById('hideTitleChk').checked && !revealed;
     const hideUnit = document.getElementById('hideUnitChk').checked && !revealed;
@@ -638,30 +638,17 @@ const hideTitle = document.getElementById('hideTitleChk').checked && !revealed;
         ? unitText
         : (h.artist && h.artist !== h.unit ? `${unitText}（${h.artist}）` : unitText);
 
-      return `
+return `
         <div class="song-item">
           <div>
             <div style="font-weight:700;">${history.length - i}. ${escapeHtml(titleText)}</div>
-            <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(metaText)}（${escapeHtml(h.time)}）</div>
+            <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(metaText)} (${escapeHtml(h.time)})</div>
           </div>
-      list.innerHTML = history.map((h, i) => {
-        const code = h.mode === 'dam' ? (h.dam || '未登録') : (h.joysound || '未登録');
-        const label = h.mode === 'dam' ? 'DAM' : 'JOY';
-        const titleText = hideTitle ? '？？？？？？' : h.title;
-        const unitText = hideUnit ? '？？？' : h.unit;
-        const artistText = (!hideTitle && h.artist) ? ` / ${h.artist}` : '';
-
-        return `
-          <div class="song-item">
-            <div>
-              <div style="font-weight:700;">${history.length - i}. ${escapeHtml(titleText)}</div>
-              <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(unitText)}${escapeHtml(artistText)}（${escapeHtml(h.time)}）</div>
-            </div>
-            <div style="font-size:0.82rem;font-weight:700;color:var(--accent);white-space:nowrap;">${label}: ${escapeHtml(code)}</div>
-          </div>
-        `;
-      }).join('');
-    } 
+          <div style="font-size:0.82rem;font-weight:700;color:var(--accent);white-space:nowrap;">${label}: ${escapeHtml(code)}</div>
+        </div>
+      `;
+    }).join('');
+      } 
     function getDrawCandidates() {
       const base = getFilteredSongs();
       if (allowDup) return base;

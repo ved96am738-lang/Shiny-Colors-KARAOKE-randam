@@ -331,7 +331,8 @@
           <label class="chip-toggle" style="padding:5px 10px;font-size:0.82rem;">
             <input id="allowDupChk" type="checkbox" checked /> 重複あり
           </label>
-          <button id="clearHistoryBtn" type="button" style="padding:5px 10px;font-size:0.82rem;">履歴をリセット</button>
+         <button id="clearHistoryBtn" type="button" style="padding:5px 10px;font-size:0.82rem;">履歴をリセット</button>
+          <button id="toggleHistoryBtn" type="button" style="padding:5px 10px;font-size:0.82rem;" aria-expanded="true">折りたたむ</button>
         </div>
       </div>
       <div id="historyList" class="song-list" style="max-height:220px;"></div>
@@ -399,6 +400,7 @@
     const STORAGE_KEY_GAS = 'sc_karaoke_gas_url_v1';
     const STORAGE_KEY_HISTORY = 'sc_karaoke_history_v1';
     const STORAGE_KEY_ALLOW_DUP = 'sc_karaoke_allow_dup_v1';
+    const STORAGE_KEY_HISTORY_OPEN = 'sc_karaoke_history_open_v1';
 
     const UNIT_COLORS = {
       "全体曲": { bg: '#8dbbff', fg: '#102a43' },
@@ -572,6 +574,16 @@
 
     let history = loadHistory();
     let allowDup = localStorage.getItem(STORAGE_KEY_ALLOW_DUP) !== '0';
+    let historyOpen = localStorage.getItem(STORAGE_KEY_HISTORY_OPEN) !== '0';
+
+    function applyHistoryOpen() {
+      const list = document.getElementById('historyList');
+      const btn = document.getElementById('toggleHistoryBtn');
+      if (!list || !btn) return;
+      list.style.display = historyOpen ? '' : 'none';
+      btn.textContent = historyOpen ? '折りたたむ' : '開く';
+      btn.setAttribute('aria-expanded', String(historyOpen));
+    }
 
     function getSongKey(s) {
       return `${s.title}__${s.unit}__${s.artist || ''}`;
@@ -600,7 +612,7 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[m]));
     }
-    function renderHistory() {
+   function renderHistory() {
       const list = document.getElementById('historyList');
       const count = document.getElementById('historyCount');
       if (!list || !count) return;
@@ -609,20 +621,28 @@
         list.innerHTML = '<div style="color:var(--text-sub);font-size:0.86rem;padding:8px 0;">まだ履歴がありません</div>';
         return;
       }
+
+      const hideTitle = document.getElementById('hideTitleChk').checked && !revealed;
+      const hideUnit = document.getElementById('hideUnitChk').checked && !revealed;
+
       list.innerHTML = history.map((h, i) => {
         const code = h.mode === 'dam' ? (h.dam || '未登録') : (h.joysound || '未登録');
         const label = h.mode === 'dam' ? 'DAM' : 'JOY';
+        const titleText = hideTitle ? '？？？？？？' : h.title;
+        const unitText = hideUnit ? '？？？' : h.unit;
+        const artistText = (!hideTitle && h.artist) ? ` / ${h.artist}` : '';
+
         return `
           <div class="song-item">
             <div>
-              <div style="font-weight:700;">${history.length - i}. ${escapeHtml(h.title)}</div>
-              <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(h.unit)}${h.artist ? ' / ' + escapeHtml(h.artist) : ''}（${escapeHtml(h.time)}）</div>
+              <div style="font-weight:700;">${history.length - i}. ${escapeHtml(titleText)}</div>
+              <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(unitText)}${escapeHtml(artistText)}（${escapeHtml(h.time)}）</div>
             </div>
             <div style="font-size:0.82rem;font-weight:700;color:var(--accent);white-space:nowrap;">${label}: ${escapeHtml(code)}</div>
           </div>
         `;
       }).join('');
-    }
+    } 
     function getDrawCandidates() {
       const base = getFilteredSongs();
       if (allowDup) return base;
@@ -827,9 +847,9 @@
       renderResult();
     };
     document.getElementById('spinBtn').onclick = spin;
-    document.getElementById('revealBtn').onclick = () => { revealed = true; renderResult(); };
-    document.getElementById('hideTitleChk').onchange = () => { revealed = false; renderResult(); };
-    document.getElementById('hideUnitChk').onchange = () => { revealed = false; renderResult(); };
+   document.getElementById('revealBtn').onclick = () => { revealed = true; renderResult(); renderHistory(); };
+    document.getElementById('hideTitleChk').onchange = () => { revealed = false; renderResult(); renderHistory(); };
+    document.getElementById('hideUnitChk').onchange = () => { revealed = false; renderResult(); renderHistory(); };    
     document.getElementById('unitFilter').onchange = renderResult;
     document.getElementById('searchInput').oninput = renderResult;
     document.getElementById('manageSearch').oninput = renderSongList;
@@ -932,6 +952,15 @@
       showToast('履歴をリセットしました');
     };
     renderHistory();
+    const toggleHistoryBtn = document.getElementById('toggleHistoryBtn');
+    if (toggleHistoryBtn) {
+      toggleHistoryBtn.onclick = () => {
+        historyOpen = !historyOpen;
+        localStorage.setItem(STORAGE_KEY_HISTORY_OPEN, historyOpen ? '1' : '0');
+        applyHistoryOpen();
+      };
+    }
+    applyHistoryOpen();
 
     rebuildUnitSelects();
     renderResult();

@@ -622,9 +622,28 @@
         return;
       }
 
-      const hideTitle = document.getElementById('hideTitleChk').checked && !revealed;
-      const hideUnit = document.getElementById('hideUnitChk').checked && !revealed;
+const hideTitle = document.getElementById('hideTitleChk').checked && !revealed;
+    const hideUnit = document.getElementById('hideUnitChk').checked && !revealed;
 
+    list.innerHTML = history.map((h, i) => {
+      const code = h.mode === 'dam' ? (h.dam || '未登録') : (h.joysound || '未登録');
+      const label = h.mode === 'dam' ? 'DAM' : 'JOY';
+      const titleText = hideTitle ? '？？？？？？' : h.title;
+
+      const category = h.category || h.Category || '';
+      const unitText = hideUnit
+        ? '？？？'
+        : formatCategoryUnit(category, h.unit || '未分類');
+      const metaText = hideTitle
+        ? unitText
+        : (h.artist && h.artist !== h.unit ? `${unitText}（${h.artist}）` : unitText);
+
+      return `
+        <div class="song-item">
+          <div>
+            <div style="font-weight:700;">${history.length - i}. ${escapeHtml(titleText)}</div>
+            <div style="font-size:0.78rem;color:var(--text-sub);">${escapeHtml(metaText)}（${escapeHtml(h.time)}）</div>
+          </div>
       list.innerHTML = history.map((h, i) => {
         const code = h.mode === 'dam' ? (h.dam || '未登録') : (h.joysound || '未登録');
         const label = h.mode === 'dam' ? 'DAM' : 'JOY';
@@ -710,9 +729,11 @@
         document.getElementById('codeValue').textContent = '未登録';
         return;
       }
-      const unitText = hideUnit ? '？？？' : (currentSong.unit || '未分類');
-      document.getElementById('unitBadge').textContent = unitText;
-      applyUnitBadge(hideUnit ? 'その他' : currentSong.unit);
+const category = currentSong.category || currentSong.Category || '';
+    const unitText = hideUnit
+      ? '？？？'
+      : formatCategoryUnit(category, currentSong.unit || '未分類');
+    document.getElementById('unitBadge').textContent = unitText;      applyUnitBadge(hideUnit ? 'その他' : currentSong.unit);
 
       document.getElementById('songTitle').textContent = hideTitle ? '？？？？？？' : currentSong.title;
       document.getElementById('artistText').textContent = (!hideTitle && currentSong.artist) ? `歌唱: ${currentSong.artist}` : '';
